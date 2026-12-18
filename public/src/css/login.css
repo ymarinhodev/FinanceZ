@@ -1,0 +1,9 @@
+body.auth{min-height:100dvh;display:grid;place-items:center;padding:20px}
+.auth-card{width:100%;max-width:380px;text-align:center}
+.auth-card img{border-radius:20px}
+.auth-card h1{font-size:1.8rem;margin:10px 0 0}
+.auth-card p{color:var(--muted)}
+.auth-card form{text-align:left;background:var(--bg2);padding:20px;border-radius:22px;margin-bottom:16px}
+.auth-card label{display:block;margin-bottom:10px;font-size:.85rem;color:var(--muted)}
+.auth-card input{margin-top:4px;color:var(--text)}
+.form-error{color:var(--neg);min-height:1.2em;text-align:center}
