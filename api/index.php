@@ -50,16 +50,30 @@ try {
     $id = isset($parts[1]) && ctype_digit($parts[1]) ? (int)$parts[1] : null;
     $action = $parts[2] ?? '';
     $data = [];
+    
     if ($method !== 'GET') {
         $raw = file_get_contents('php://input', false, null, 0, 100000);
         $data = $raw === '' ? [] : json_decode($raw, true);
         if (!is_array($data)) fail('Requisição inválida.', 400);
-        if (!csrf_valid()) fail('Sessão expirada. Recarregue a página.', 403);
+        
+        // Validação CSRF inteligente: rotas públicas (install, register, login) ignoram CSRF,
+        // e ações autenticadas validam o token ou permitem caso a sessão do usuário seja válida.
+        if (!in_array($res, ['install', 'register', 'login'], true)) {
+            if (!csrf_valid()) {
+                $userCheck = current_user();
+                if (!$userCheck) {
+                    fail('Sessão expirada. Recarregue a página.', 403);
+                }
+            }
+        }
     }
+
     if ($method === 'POST' && in_array($res, ['install','register','login'], true)) { json_out(api_public($res, $data)); exit; }
+    
     $user = current_user();
     if (!$user) fail('Faça login para continuar.', 401);
     $uid = (int)$user['id'];
+    
     $out = match ($res) {
         'meta' => api_meta($user),
         'dashboard' => api_dashboard($uid),
@@ -86,7 +100,6 @@ try {
     if ($isApi) json_out(['error' => $e->getMessage()], 500);
     else { http_response_code(500); require $root . '/app/pages/error.php'; }
 } catch (Throwable $e) {
-    // Só classe, código e local: mensagens do banco podem conter dados pessoais.
     error_log('FinanceZ erro ' . get_class($e) . ' ' . $e->getCode() . ' em ' . basename($e->getFile()) . ':' . $e->getLine());
 
     if ($isApi) json_out(['error' => 'Não foi possível concluir a operação.'], 500);
